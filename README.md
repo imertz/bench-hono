@@ -1,6 +1,12 @@
 # Express vs Hono Benchmark
 
-A performance benchmark comparison between Express.js running on Node.js and Hono.js running on Bun.js. This benchmark tests various HTTP scenarios including simple responses, query parameters, route parameters, and POST request handling.
+A comprehensive performance benchmark comparison between Express.js running on Node.js and Hono.js running on Bun.js. This benchmark tests 14 different scenarios including:
+
+- Basic HTTP operations (GET, POST, query/route parameters)
+- Database operations (SELECT, INSERT, UPDATE, DELETE)
+- Middleware performance (logging, authentication, CORS)
+- Resource monitoring (memory, CPU usage)
+- Automated result exports (JSON, HTML reports)
 
 ## Prerequisites
 
@@ -41,26 +47,71 @@ npm run benchmark
 
 ## Benchmark Scenarios
 
-The benchmark tests four different scenarios:
+The benchmark tests 14 different scenarios across multiple categories:
 
-1. Simple Response (`/hello`)
+### Basic HTTP Operations
 
+1. **Simple Response** (`GET /hello`)
    - Basic JSON response
    - Tests raw framework performance
 
-2. Query Parameters (`/search?q=test&limit=5`)
-
+2. **Query Parameters** (`GET /search?q=test&limit=5`)
    - URL parameter parsing
    - Array generation based on parameters
 
-3. Route Parameters (`/users/:id`)
-
+3. **Route Parameters** (`GET /users/:id`)
    - URL route parameter extraction
    - Object creation with dynamic values
 
-4. POST with Body Parsing (`/users`)
+4. **POST with Body Parsing** (`POST /users`)
    - JSON body parsing
    - Request body validation
+
+### Database Read Operations
+
+5. **Database Select All** (`GET /db/users`)
+   - Full table scan of 100,000 records
+   - Tests database query performance
+
+6. **Database Select Single** (`GET /db/users/:id`)
+   - Single record retrieval by ID
+   - Tests indexed query performance
+
+7. **Database Pagination** (`GET /db/users/paginated?page=1&limit=10`)
+   - Offset/limit query handling
+   - Tests pagination efficiency
+
+### Database Write Operations
+
+8. **Database INSERT** (`POST /db/users`)
+   - Single record insertion
+   - Tests write performance with prepared statements
+
+9. **Database UPDATE** (`PUT /db/users/:id`)
+   - Single record update by ID
+   - Tests update query performance
+
+10. **Database DELETE** (`DELETE /db/users/:id`)
+    - Single record deletion by ID
+    - Tests delete operation performance
+
+### Middleware Performance
+
+11. **Logging Middleware** (`GET /middleware/logging`)
+    - Request/response logging overhead
+    - Measures middleware impact
+
+12. **Authentication Middleware** (`GET /middleware/auth`)
+    - JWT token validation simulation
+    - Tests auth middleware overhead
+
+13. **CORS Middleware** (`GET /middleware/cors`)
+    - Cross-origin header handling
+    - Tests CORS middleware impact
+
+14. **All Middleware Combined** (`GET /middleware/all`)
+    - Stacked middleware performance
+    - Tests cumulative middleware overhead
 
 ## Benchmark Results
 
@@ -129,6 +180,82 @@ Results from different hardware configurations:
    - Express latency increases dramatically on lower-power hardware
    - Hono maintains relatively stable latency even on Raspberry Pi
    - ARM hardware shows the best latency for both frameworks
+
+## Features
+
+### Resource Monitoring
+
+The benchmark automatically tracks:
+
+- **Memory Usage**: Heap memory consumption before/after each test
+- **CPU Usage**: User and system CPU time
+- **Memory Delta**: Change in heap usage during benchmark execution
+- **Test Duration**: Precise timing for each scenario
+
+### Export Formats
+
+Results are automatically exported in multiple formats:
+
+#### JSON Export
+
+- Machine-readable format for further analysis
+- Includes full resource metrics
+- Platform and version information
+- Summary statistics (average speedup, total scenarios)
+- Filename: `benchmark-results-[timestamp].json`
+
+#### HTML Report
+
+- Beautiful, interactive HTML report
+- Color-coded framework comparison
+- Summary dashboard with key metrics
+- Responsive table design
+- Easy to share and view in browser
+- Filename: `benchmark-results-[timestamp].html`
+
+### Test Configuration
+
+- **Connections**: 100 concurrent connections
+- **Duration**: 10 seconds per scenario
+- **Database**: SQLite with 100,000 pre-populated records
+- **WAL Mode**: Write-Ahead Logging enabled for better performance
+- **Prepared Statements**: All queries use prepared statements
+
+## Project Structure
+
+```
+bench-hono/
+├── benchmark.js           # Main benchmark script
+├── express/
+│   └── express-server.js # Express.js test server (port 3031)
+├── hono/
+│   └── hono-server.js    # Hono.js test server (port 3032)
+├── db.sqlite             # SQLite database (auto-generated)
+├── package.json
+└── README.md
+```
+
+## API Endpoints
+
+### Basic Routes
+- `GET /hello` - Simple JSON response
+- `GET /search?q=...&limit=...` - Query parameter handling
+- `GET /users/:id` - Route parameter extraction
+- `POST /users` - JSON body parsing
+
+### Database Routes
+- `GET /db/users` - List all users
+- `GET /db/users/:id` - Get user by ID
+- `GET /db/users/paginated?page=...&limit=...` - Paginated results
+- `POST /db/users` - Create new user
+- `PUT /db/users/:id` - Update user
+- `DELETE /db/users/:id` - Delete user
+
+### Middleware Routes
+- `GET /middleware/logging` - With logging middleware
+- `GET /middleware/auth` - With auth middleware (requires Bearer token)
+- `GET /middleware/cors` - With CORS middleware
+- `GET /middleware/all` - All middleware combined
 
 ## License
 
