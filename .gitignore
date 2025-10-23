@@ -183,3 +183,7 @@ setup-db.js
 # Benchmark result exports
 benchmark-results-*.json
 benchmark-results-*.html
+
+# File uploads
+uploads/
+test-files/

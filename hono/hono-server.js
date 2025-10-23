@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { Database } from "bun:sqlite";
+import { compress } from "hono/compress";
 
 const app = new Hono();
 const db = new Database("db.sqlite");
@@ -166,7 +167,95 @@ app.get("/middleware/all", loggingMiddleware, corsMiddleware, authMiddleware, (c
   });
 });
 
+// File upload/download scenarios
+app.post("/file/upload", async (c) => {
+  const formData = await c.req.formData();
+  const file = formData.get("file");
+
+  if (!file || !(file instanceof File)) {
+    return c.json({ error: "No file uploaded" }, 400);
+  }
+
+  return c.json({
+    success: true,
+    filename: file.name,
+    size: file.size,
+    mimetype: file.type,
+  });
+});
+
+app.get("/file/download/small", (c) => {
+  // Generate 100KB file
+  const data = new Uint8Array(100 * 1024).fill(97); // 'a'
+  c.header("Content-Type", "application/octet-stream");
+  c.header("Content-Disposition", "attachment; filename=small.txt");
+  return c.body(data);
+});
+
+app.get("/file/download/medium", (c) => {
+  // Generate 1MB file
+  const data = new Uint8Array(1024 * 1024).fill(98); // 'b'
+  c.header("Content-Type", "application/octet-stream");
+  c.header("Content-Disposition", "attachment; filename=medium.txt");
+  return c.body(data);
+});
+
+app.get("/file/download/large", (c) => {
+  // Generate 5MB file
+  const data = new Uint8Array(5 * 1024 * 1024).fill(99); // 'c'
+  c.header("Content-Type", "application/octet-stream");
+  c.header("Content-Disposition", "attachment; filename=large.txt");
+  return c.body(data);
+});
+
+// Compression scenarios
+app.get("/compression/json", compress(), (c) => {
+  // Generate large JSON payload
+  const data = {
+    users: Array.from({ length: 1000 }, (_, i) => ({
+      id: i,
+      name: `User${i}`,
+      email: `user${i}@example.com`,
+      bio: "This is a long bio text that will compress well with gzip compression algorithm".repeat(5),
+    })),
+  };
+  return c.json(data);
+});
+
+app.get("/compression/text", compress(), (c) => {
+  // Generate large text payload
+  const text = "Lorem ipsum dolor sit amet, consectetur adipiscing elit. ".repeat(1000);
+  c.header("Content-Type", "text/plain");
+  return c.text(text);
+});
+
+app.get("/compression/disabled", (c) => {
+  // Same payload without compression
+  const data = {
+    users: Array.from({ length: 1000 }, (_, i) => ({
+      id: i,
+      name: `User${i}`,
+      email: `user${i}@example.com`,
+      bio: "This is a long bio text that will compress well with gzip compression algorithm".repeat(5),
+    })),
+  };
+  return c.json(data);
+});
+
 export default {
   port: 3032,
   fetch: app.fetch,
+  // WebSocket support via Bun
+  websocket: {
+    message(ws, message) {
+      // Echo the message back
+      ws.send(message);
+    },
+    open(ws) {
+      // Connection opened
+    },
+    close(ws) {
+      // Connection closed
+    },
+  },
 };

@@ -1,12 +1,17 @@
 # Express vs Hono Benchmark
 
-A comprehensive performance benchmark comparison between Express.js running on Node.js and Hono.js running on Bun.js. This benchmark tests 14 different scenarios including:
+A comprehensive performance benchmark comparison between Express.js running on Node.js and Hono.js running on Bun.js. This benchmark tests 20 different scenarios including:
 
 - Basic HTTP operations (GET, POST, query/route parameters)
 - Database operations (SELECT, INSERT, UPDATE, DELETE)
 - Middleware performance (logging, authentication, CORS)
+- File operations (upload, download with various sizes)
+- Compression overhead (gzip enabled vs disabled)
+- WebSocket performance (echo server)
 - Resource monitoring (memory, CPU usage)
 - Automated result exports (JSON, HTML reports)
+- Docker containerization
+- CI/CD integration with GitHub Actions
 
 ## Prerequisites
 
@@ -47,7 +52,7 @@ npm run benchmark
 
 ## Benchmark Scenarios
 
-The benchmark tests 14 different scenarios across multiple categories:
+The benchmark tests 20 different scenarios across multiple categories:
 
 ### Basic HTTP Operations
 
@@ -112,6 +117,40 @@ The benchmark tests 14 different scenarios across multiple categories:
 14. **All Middleware Combined** (`GET /middleware/all`)
     - Stacked middleware performance
     - Tests cumulative middleware overhead
+
+### File Operations
+
+15. **File Download - Small** (`GET /file/download/small`)
+    - 100KB file download
+    - Tests small file transfer performance
+
+16. **File Download - Medium** (`GET /file/download/medium`)
+    - 1MB file download
+    - Tests medium file transfer performance
+
+17. **File Download - Large** (`GET /file/download/large`)
+    - 5MB file download
+    - Tests large file transfer and streaming
+
+### Compression Performance
+
+18. **Compression - JSON** (`GET /compression/json`)
+    - Large JSON payload with gzip compression
+    - Tests compression overhead and efficiency
+
+19. **Compression - Text** (`GET /compression/text`)
+    - Large text payload with gzip compression
+    - Measures text compression performance
+
+20. **Compression - Disabled** (`GET /compression/disabled`)
+    - Same payload without compression
+    - Baseline for compression comparison
+
+### WebSocket Support
+
+Both servers support WebSocket connections for real-time communication testing:
+- **Express**: WebSocket server via `ws` library
+- **Hono**: Native WebSocket support via Bun runtime
 
 ## Benchmark Results
 
@@ -225,12 +264,19 @@ Results are automatically exported in multiple formats:
 
 ```
 bench-hono/
-├── benchmark.js           # Main benchmark script
+├── .github/
+│   └── workflows/
+│       └── benchmark.yml       # GitHub Actions workflow
 ├── express/
-│   └── express-server.js # Express.js test server (port 3031)
+│   ├── express-server.js       # Express.js test server (port 3031)
+│   └── Dockerfile              # Express container image
 ├── hono/
-│   └── hono-server.js    # Hono.js test server (port 3032)
-├── db.sqlite             # SQLite database (auto-generated)
+│   ├── hono-server.js          # Hono.js test server (port 3032)
+│   └── Dockerfile              # Hono container image
+├── benchmark.js                # Main benchmark script
+├── docker-compose.yml          # Docker Compose configuration
+├── Dockerfile.benchmark        # Benchmark runner container
+├── db.sqlite                   # SQLite database (auto-generated)
 ├── package.json
 └── README.md
 ```
@@ -256,6 +302,115 @@ bench-hono/
 - `GET /middleware/auth` - With auth middleware (requires Bearer token)
 - `GET /middleware/cors` - With CORS middleware
 - `GET /middleware/all` - All middleware combined
+
+### File Routes
+- `POST /file/upload` - Upload file (multipart/form-data)
+- `GET /file/download/small` - Download 100KB file
+- `GET /file/download/medium` - Download 1MB file
+- `GET /file/download/large` - Download 5MB file
+
+### Compression Routes
+- `GET /compression/json` - Large JSON with gzip compression
+- `GET /compression/text` - Large text with gzip compression
+- `GET /compression/disabled` - Same payload without compression
+
+## Docker Support
+
+The benchmark suite includes full Docker containerization for consistent testing environments.
+
+### Using Docker Compose
+
+```bash
+# Build and run all services
+docker-compose up --build
+
+# Run in detached mode
+docker-compose up -d
+
+# View logs
+docker-compose logs -f
+
+# Stop all services
+docker-compose down
+```
+
+### Individual Container Builds
+
+```bash
+# Build Express container
+docker build -f express/Dockerfile -t bench-express .
+
+# Build Hono container
+docker build -f hono/Dockerfile -t bench-hono .
+
+# Run containers
+docker run -p 3031:3031 bench-express
+docker run -p 3032:3032 bench-hono
+```
+
+### Architecture
+
+- **Express Container**: Node.js 20 Alpine with Express server
+- **Hono Container**: Bun latest with Hono server
+- **Benchmark Container**: Node.js 20 Alpine with autocannon
+- **Network**: Bridge network for inter-container communication
+- **Volumes**: Shared database and result storage
+
+## CI/CD Integration
+
+Automated benchmarking via GitHub Actions:
+
+### Workflow Features
+
+- **Trigger Events**:
+  - Push to main/master branch
+  - Pull requests
+  - Weekly scheduled runs (Sunday 00:00 UTC)
+  - Manual workflow dispatch
+
+- **Test Matrix**:
+  - Native Node.js and Bun installation
+  - Docker containerized testing
+  - Multiple OS support (can be extended)
+
+- **Artifacts**:
+  - Benchmark results (JSON and HTML)
+  - 30-day retention
+  - Automatic PR comments with summary
+
+### Running Locally
+
+```bash
+# Install dependencies
+npm install
+
+# Setup database
+node setup-db.js
+
+# Start servers (in separate terminals)
+npm run start:express
+npm run start:hono
+
+# Run benchmark
+npm run benchmark
+```
+
+## Performance Optimization Tips
+
+### For Production Deployments
+
+1. **Enable WAL Mode**: SQLite Write-Ahead Logging improves concurrent access
+2. **Use Prepared Statements**: All queries use prepared statements for optimal performance
+3. **Compression**: Enable gzip for large payloads (built into Phase 2)
+4. **Connection Pooling**: Consider connection limits based on hardware
+5. **Reverse Proxy**: Use Nginx or similar for production load balancing
+
+### Hardware Considerations
+
+- **CPU**: More cores benefit Bun's concurrent request handling
+- **Memory**: Ensure adequate heap space for large file operations
+- **Disk I/O**: SSD recommended for database operations
+- **Network**: Bandwidth matters for file transfer benchmarks
 
 ## License
 

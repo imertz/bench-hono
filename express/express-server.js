@@ -1,9 +1,34 @@
 import express from "express";
 import Database from "better-sqlite3";
+import compression from "compression";
+import multer from "multer";
+import { readFileSync, mkdirSync, existsSync } from "fs";
+import { join, dirname } from "path";
+import { fileURLToPath } from "url";
+import { WebSocketServer } from "ws";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
 
 const app = express();
 const db = new Database("db.sqlite");
 db.pragma("journal_mode = WAL");
+
+// Setup multer for file uploads
+const upload = multer({
+  dest: "uploads/",
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
+});
+
+// Create uploads directory if it doesn't exist
+if (!existsSync("uploads")) {
+  mkdirSync("uploads");
+}
+
+// Create test files directory
+if (!existsSync("test-files")) {
+  mkdirSync("test-files");
+}
 
 // Prepare statements for reads
 const getAllUsers = db.prepare("SELECT * FROM users");
@@ -167,6 +192,91 @@ app.get("/middleware/all", loggingMiddleware, corsMiddleware, authMiddleware, (r
   });
 });
 
-app.listen(3031, () => {
+// File upload/download scenarios
+app.post("/file/upload", upload.single("file"), (req, res) => {
+  if (!req.file) {
+    return res.status(400).json({ error: "No file uploaded" });
+  }
+  res.json({
+    success: true,
+    filename: req.file.originalname,
+    size: req.file.size,
+    mimetype: req.file.mimetype,
+  });
+});
+
+app.get("/file/download/small", (req, res) => {
+  // Generate 100KB file
+  const data = Buffer.alloc(100 * 1024, "a");
+  res.setHeader("Content-Type", "application/octet-stream");
+  res.setHeader("Content-Disposition", "attachment; filename=small.txt");
+  res.send(data);
+});
+
+app.get("/file/download/medium", (req, res) => {
+  // Generate 1MB file
+  const data = Buffer.alloc(1024 * 1024, "b");
+  res.setHeader("Content-Type", "application/octet-stream");
+  res.setHeader("Content-Disposition", "attachment; filename=medium.txt");
+  res.send(data);
+});
+
+app.get("/file/download/large", (req, res) => {
+  // Generate 5MB file
+  const data = Buffer.alloc(5 * 1024 * 1024, "c");
+  res.setHeader("Content-Type", "application/octet-stream");
+  res.setHeader("Content-Disposition", "attachment; filename=large.txt");
+  res.send(data);
+});
+
+// Compression scenarios
+app.get("/compression/json", compression(), (req, res) => {
+  // Generate large JSON payload
+  const data = {
+    users: Array.from({ length: 1000 }, (_, i) => ({
+      id: i,
+      name: `User${i}`,
+      email: `user${i}@example.com`,
+      bio: "This is a long bio text that will compress well with gzip compression algorithm".repeat(5),
+    })),
+  };
+  res.json(data);
+});
+
+app.get("/compression/text", compression(), (req, res) => {
+  // Generate large text payload
+  const text = "Lorem ipsum dolor sit amet, consectetur adipiscing elit. ".repeat(1000);
+  res.setHeader("Content-Type", "text/plain");
+  res.send(text);
+});
+
+app.get("/compression/disabled", (req, res) => {
+  // Same payload without compression
+  const data = {
+    users: Array.from({ length: 1000 }, (_, i) => ({
+      id: i,
+      name: `User${i}`,
+      email: `user${i}@example.com`,
+      bio: "This is a long bio text that will compress well with gzip compression algorithm".repeat(5),
+    })),
+  };
+  res.json(data);
+});
+
+const server = app.listen(3031, () => {
   console.log("Express server running on port 3031");
+});
+
+// WebSocket server for Express
+const wss = new WebSocketServer({ server });
+
+wss.on("connection", (ws) => {
+  ws.on("message", (message) => {
+    // Echo the message back
+    ws.send(message);
+  });
+
+  ws.on("error", (error) => {
+    console.error("WebSocket error:", error);
+  });
 });

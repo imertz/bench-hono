@@ -143,6 +143,44 @@ const scenarios = [
       origin: "https://example.com",
     },
   },
+  // File download scenarios
+  {
+    name: "File Download - Small (100KB)",
+    method: "GET",
+    path: "/file/download/small",
+  },
+  {
+    name: "File Download - Medium (1MB)",
+    method: "GET",
+    path: "/file/download/medium",
+  },
+  {
+    name: "File Download - Large (5MB)",
+    method: "GET",
+    path: "/file/download/large",
+  },
+  // Compression scenarios
+  {
+    name: "Compression - JSON (Enabled)",
+    method: "GET",
+    path: "/compression/json",
+    headers: {
+      "accept-encoding": "gzip, deflate",
+    },
+  },
+  {
+    name: "Compression - Text (Enabled)",
+    method: "GET",
+    path: "/compression/text",
+    headers: {
+      "accept-encoding": "gzip, deflate",
+    },
+  },
+  {
+    name: "Compression - Disabled",
+    method: "GET",
+    path: "/compression/disabled",
+  },
 ];
 
 // Function to get memory usage

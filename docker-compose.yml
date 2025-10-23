@@ -1,0 +1,66 @@
+version: '3.8'
+
+services:
+  express:
+    build:
+      context: .
+      dockerfile: express/Dockerfile
+    container_name: bench-express
+    ports:
+      - "3031:3031"
+    volumes:
+      - ./db.sqlite:/app/db.sqlite
+      - uploads-express:/app/uploads
+    networks:
+      - bench-network
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3031/hello"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  hono:
+    build:
+      context: .
+      dockerfile: hono/Dockerfile
+    container_name: bench-hono
+    ports:
+      - "3032:3032"
+    volumes:
+      - ./db.sqlite:/app/db.sqlite
+      - uploads-hono:/app/uploads
+    networks:
+      - bench-network
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3032/hello"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  benchmark:
+    build:
+      context: .
+      dockerfile: Dockerfile.benchmark
+    container_name: bench-runner
+    depends_on:
+      express:
+        condition: service_healthy
+      hono:
+        condition: service_healthy
+    volumes:
+      - ./benchmark-results:/app/results
+    networks:
+      - bench-network
+    environment:
+      - EXPRESS_URL=http://express:3031
+      - HONO_URL=http://hono:3032
+
+networks:
+  bench-network:
+    driver: bridge
+
+volumes:
+  uploads-express:
+  uploads-hono:
