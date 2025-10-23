@@ -173,3 +173,17 @@ dist
 
 # Finder (MacOS) folder config
 .DS_Store
+
+# Database files
+db.sqlite
+db.sqlite-shm
+db.sqlite-wal
+setup-db.js
+
+# Benchmark result exports
+benchmark-results-*.json
+benchmark-results-*.html
+
+# File uploads
+uploads/
+test-files/

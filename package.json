@@ -22,8 +22,11 @@
   "dependencies": {
     "autocannon": "^8.0.0",
     "better-sqlite3": "^11.7.2",
+    "compression": "^1.8.1",
     "express": "^4.21.2",
-    "hono": "^4.6.15"
+    "hono": "^4.6.15",
+    "multer": "^1.4.5-lts.1",
+    "ws": "^8.18.3"
   },
   "engines": {
     "node": ">=18.0.0",

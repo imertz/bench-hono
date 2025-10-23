@@ -1,0 +1,19 @@
+# Benchmark Runner Dockerfile
+FROM node:20-alpine
+
+WORKDIR /app
+
+# Copy package files
+COPY package*.json ./
+
+# Install all dependencies (including autocannon)
+RUN npm ci
+
+# Copy benchmark script
+COPY benchmark.js ./
+
+# Create results directory
+RUN mkdir -p results
+
+# Run the benchmark
+CMD ["node", "benchmark.js"]

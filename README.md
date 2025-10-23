@@ -1,6 +1,17 @@
 # Express vs Hono Benchmark
 
-A performance benchmark comparison between Express.js running on Node.js and Hono.js running on Bun.js. This benchmark tests various HTTP scenarios including simple responses, query parameters, route parameters, and POST request handling.
+A comprehensive performance benchmark comparison between Express.js running on Node.js and Hono.js running on Bun.js. This benchmark tests 20 different scenarios including:
+
+- Basic HTTP operations (GET, POST, query/route parameters)
+- Database operations (SELECT, INSERT, UPDATE, DELETE)
+- Middleware performance (logging, authentication, CORS)
+- File operations (upload, download with various sizes)
+- Compression overhead (gzip enabled vs disabled)
+- WebSocket performance (echo server)
+- Resource monitoring (memory, CPU usage)
+- Automated result exports (JSON, HTML reports)
+- Docker containerization
+- CI/CD integration with GitHub Actions
 
 ## Prerequisites
 
@@ -41,26 +52,105 @@ npm run benchmark
 
 ## Benchmark Scenarios
 
-The benchmark tests four different scenarios:
+The benchmark tests 20 different scenarios across multiple categories:
 
-1. Simple Response (`/hello`)
+### Basic HTTP Operations
 
+1. **Simple Response** (`GET /hello`)
    - Basic JSON response
    - Tests raw framework performance
 
-2. Query Parameters (`/search?q=test&limit=5`)
-
+2. **Query Parameters** (`GET /search?q=test&limit=5`)
    - URL parameter parsing
    - Array generation based on parameters
 
-3. Route Parameters (`/users/:id`)
-
+3. **Route Parameters** (`GET /users/:id`)
    - URL route parameter extraction
    - Object creation with dynamic values
 
-4. POST with Body Parsing (`/users`)
+4. **POST with Body Parsing** (`POST /users`)
    - JSON body parsing
    - Request body validation
+
+### Database Read Operations
+
+5. **Database Select All** (`GET /db/users`)
+   - Full table scan of 100,000 records
+   - Tests database query performance
+
+6. **Database Select Single** (`GET /db/users/:id`)
+   - Single record retrieval by ID
+   - Tests indexed query performance
+
+7. **Database Pagination** (`GET /db/users/paginated?page=1&limit=10`)
+   - Offset/limit query handling
+   - Tests pagination efficiency
+
+### Database Write Operations
+
+8. **Database INSERT** (`POST /db/users`)
+   - Single record insertion
+   - Tests write performance with prepared statements
+
+9. **Database UPDATE** (`PUT /db/users/:id`)
+   - Single record update by ID
+   - Tests update query performance
+
+10. **Database DELETE** (`DELETE /db/users/:id`)
+    - Single record deletion by ID
+    - Tests delete operation performance
+
+### Middleware Performance
+
+11. **Logging Middleware** (`GET /middleware/logging`)
+    - Request/response logging overhead
+    - Measures middleware impact
+
+12. **Authentication Middleware** (`GET /middleware/auth`)
+    - JWT token validation simulation
+    - Tests auth middleware overhead
+
+13. **CORS Middleware** (`GET /middleware/cors`)
+    - Cross-origin header handling
+    - Tests CORS middleware impact
+
+14. **All Middleware Combined** (`GET /middleware/all`)
+    - Stacked middleware performance
+    - Tests cumulative middleware overhead
+
+### File Operations
+
+15. **File Download - Small** (`GET /file/download/small`)
+    - 100KB file download
+    - Tests small file transfer performance
+
+16. **File Download - Medium** (`GET /file/download/medium`)
+    - 1MB file download
+    - Tests medium file transfer performance
+
+17. **File Download - Large** (`GET /file/download/large`)
+    - 5MB file download
+    - Tests large file transfer and streaming
+
+### Compression Performance
+
+18. **Compression - JSON** (`GET /compression/json`)
+    - Large JSON payload with gzip compression
+    - Tests compression overhead and efficiency
+
+19. **Compression - Text** (`GET /compression/text`)
+    - Large text payload with gzip compression
+    - Measures text compression performance
+
+20. **Compression - Disabled** (`GET /compression/disabled`)
+    - Same payload without compression
+    - Baseline for compression comparison
+
+### WebSocket Support
+
+Both servers support WebSocket connections for real-time communication testing:
+- **Express**: WebSocket server via `ws` library
+- **Hono**: Native WebSocket support via Bun runtime
 
 ## Benchmark Results
 
@@ -129,6 +219,198 @@ Results from different hardware configurations:
    - Express latency increases dramatically on lower-power hardware
    - Hono maintains relatively stable latency even on Raspberry Pi
    - ARM hardware shows the best latency for both frameworks
+
+## Features
+
+### Resource Monitoring
+
+The benchmark automatically tracks:
+
+- **Memory Usage**: Heap memory consumption before/after each test
+- **CPU Usage**: User and system CPU time
+- **Memory Delta**: Change in heap usage during benchmark execution
+- **Test Duration**: Precise timing for each scenario
+
+### Export Formats
+
+Results are automatically exported in multiple formats:
+
+#### JSON Export
+
+- Machine-readable format for further analysis
+- Includes full resource metrics
+- Platform and version information
+- Summary statistics (average speedup, total scenarios)
+- Filename: `benchmark-results-[timestamp].json`
+
+#### HTML Report
+
+- Beautiful, interactive HTML report
+- Color-coded framework comparison
+- Summary dashboard with key metrics
+- Responsive table design
+- Easy to share and view in browser
+- Filename: `benchmark-results-[timestamp].html`
+
+### Test Configuration
+
+- **Connections**: 100 concurrent connections
+- **Duration**: 10 seconds per scenario
+- **Database**: SQLite with 100,000 pre-populated records
+- **WAL Mode**: Write-Ahead Logging enabled for better performance
+- **Prepared Statements**: All queries use prepared statements
+
+## Project Structure
+
+```
+bench-hono/
+├── .github/
+│   └── workflows/
+│       └── benchmark.yml       # GitHub Actions workflow
+├── express/
+│   ├── express-server.js       # Express.js test server (port 3031)
+│   └── Dockerfile              # Express container image
+├── hono/
+│   ├── hono-server.js          # Hono.js test server (port 3032)
+│   └── Dockerfile              # Hono container image
+├── benchmark.js                # Main benchmark script
+├── docker-compose.yml          # Docker Compose configuration
+├── Dockerfile.benchmark        # Benchmark runner container
+├── db.sqlite                   # SQLite database (auto-generated)
+├── package.json
+└── README.md
+```
+
+## API Endpoints
+
+### Basic Routes
+- `GET /hello` - Simple JSON response
+- `GET /search?q=...&limit=...` - Query parameter handling
+- `GET /users/:id` - Route parameter extraction
+- `POST /users` - JSON body parsing
+
+### Database Routes
+- `GET /db/users` - List all users
+- `GET /db/users/:id` - Get user by ID
+- `GET /db/users/paginated?page=...&limit=...` - Paginated results
+- `POST /db/users` - Create new user
+- `PUT /db/users/:id` - Update user
+- `DELETE /db/users/:id` - Delete user
+
+### Middleware Routes
+- `GET /middleware/logging` - With logging middleware
+- `GET /middleware/auth` - With auth middleware (requires Bearer token)
+- `GET /middleware/cors` - With CORS middleware
+- `GET /middleware/all` - All middleware combined
+
+### File Routes
+- `POST /file/upload` - Upload file (multipart/form-data)
+- `GET /file/download/small` - Download 100KB file
+- `GET /file/download/medium` - Download 1MB file
+- `GET /file/download/large` - Download 5MB file
+
+### Compression Routes
+- `GET /compression/json` - Large JSON with gzip compression
+- `GET /compression/text` - Large text with gzip compression
+- `GET /compression/disabled` - Same payload without compression
+
+## Docker Support
+
+The benchmark suite includes full Docker containerization for consistent testing environments.
+
+### Using Docker Compose
+
+```bash
+# Build and run all services
+docker-compose up --build
+
+# Run in detached mode
+docker-compose up -d
+
+# View logs
+docker-compose logs -f
+
+# Stop all services
+docker-compose down
+```
+
+### Individual Container Builds
+
+```bash
+# Build Express container
+docker build -f express/Dockerfile -t bench-express .
+
+# Build Hono container
+docker build -f hono/Dockerfile -t bench-hono .
+
+# Run containers
+docker run -p 3031:3031 bench-express
+docker run -p 3032:3032 bench-hono
+```
+
+### Architecture
+
+- **Express Container**: Node.js 20 Alpine with Express server
+- **Hono Container**: Bun latest with Hono server
+- **Benchmark Container**: Node.js 20 Alpine with autocannon
+- **Network**: Bridge network for inter-container communication
+- **Volumes**: Shared database and result storage
+
+## CI/CD Integration
+
+Automated benchmarking via GitHub Actions:
+
+### Workflow Features
+
+- **Trigger Events**:
+  - Push to main/master branch
+  - Pull requests
+  - Weekly scheduled runs (Sunday 00:00 UTC)
+  - Manual workflow dispatch
+
+- **Test Matrix**:
+  - Native Node.js and Bun installation
+  - Docker containerized testing
+  - Multiple OS support (can be extended)
+
+- **Artifacts**:
+  - Benchmark results (JSON and HTML)
+  - 30-day retention
+  - Automatic PR comments with summary
+
+### Running Locally
+
+```bash
+# Install dependencies
+npm install
+
+# Setup database
+node setup-db.js
+
+# Start servers (in separate terminals)
+npm run start:express
+npm run start:hono
+
+# Run benchmark
+npm run benchmark
+```
+
+## Performance Optimization Tips
+
+### For Production Deployments
+
+1. **Enable WAL Mode**: SQLite Write-Ahead Logging improves concurrent access
+2. **Use Prepared Statements**: All queries use prepared statements for optimal performance
+3. **Compression**: Enable gzip for large payloads (built into Phase 2)
+4. **Connection Pooling**: Consider connection limits based on hardware
+5. **Reverse Proxy**: Use Nginx or similar for production load balancing
+
+### Hardware Considerations
+
+- **CPU**: More cores benefit Bun's concurrent request handling
+- **Memory**: Ensure adequate heap space for large file operations
+- **Disk I/O**: SSD recommended for database operations
+- **Network**: Bandwidth matters for file transfer benchmarks
 
 ## License
 
